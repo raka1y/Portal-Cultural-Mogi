@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block titulo %}Eventos | Portal Cultural{% endblock %}
+
+{% block conteudo %}
+<section class="cabecalho-pagina">
+  <h1>Agenda de eventos</h1>
+  {% if session.get('usuario_tipo') == 'organizador' %}
+    <a href="{{ url_for('novo_evento') }}" class="botao-link">+ Cadastrar evento</a>
+  {% endif %}
+</section>
+
+<form method="GET" action="{{ url_for('eventos') }}" class="filtros">
+  <div class="filtros-linha">
+    <div class="filtro-campo filtro-busca">
+      <label for="busca">Buscar</label>
+      <input type="text" id="busca" name="busca" placeholder="Título, descrição ou bairro" value="{{ busca }}">
+    </div>
+
+    <div class="filtro-campo">
+      <label for="categoria">Categoria</label>
+      <select id="categoria" name="categoria">
+        <option value="">Todas</option>
+        {% for c in categorias %}
+          <option value="{{ c.id }}" {% if c.id|string == id_categoria %}selected{% endif %}>{{ c.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <label class="filtro-check">
+    <input type="checkbox" name="gratuito" value="1" {% if so_gratuitos %}checked{% endif %}>
+    Apenas eventos gratuitos
+  </label>
+
+  <fieldset class="filtro-acess">
+    <legend>Acessibilidade</legend>
+    {% for a in acessibilidades %}
+      <label>
+        <input type="checkbox" name="acessibilidades" value="{{ a.id }}"
+               {% if a.id|string in ids_acessibilidade %}checked{% endif %}>
+        {{ a.nome }}
+      </label>
+    {% endfor %}
+  </fieldset>
+
+  <div class="filtros-botoes">
+    <button type="submit" class="botao-link botao-filtrar">Filtrar</button>
+    {% if filtros_ativos %}
+      <a href="{{ url_for('eventos') }}" class="limpar">Limpar filtros</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if eventos %}
+  <p class="contagem">Mostrando {{ eventos|length }} evento(s).</p>
+
+  <div class="grade">
+    {% for e in eventos %}
+      <article class="cartao cartao-evento">
+        {% if e.imagem %}
+          <img src="{{ url_for('static', filename=e.imagem) }}" alt="Imagem do evento {{ e.titulo }}" class="imagem-evento">
+        {% endif %}
+        <div class="corpo-evento">
+          {% if e.media and e.total_avaliacoes >= destaque_min and e.media >= destaque_media %}
+            <span class="etiqueta etiqueta-destaque">⭐ Destaque</span>
+          {% endif %}
+          <span class="etiqueta">{{ e.categoria }}</span>
+          {% if e.gratuito %}
+            <span class="etiqueta etiqueta-verde">Gratuito</span>
+          {% else %}
+            <span class="etiqueta etiqueta-cinza">R$ {{ "%.2f"|format(e.preco)|replace('.', ',') }}</span>
+          {% endif %}
+
+          <h3><a href="{{ url_for('detalhe_evento', id_evento=e.id) }}" class="link-titulo">{{ e.titulo }}</a></h3>
+          {% if e.total_avaliacoes %}
+            <p class="info"><span class="estrela-cheia">★</span> {{ "%.1f"|format(e.media)|replace('.', ',') }} ({{ e.total_avaliacoes }})</p>
+          {% else %}
+            <p class="info">Ainda sem avaliações</p>
+          {% endif %}
+
+          <p class="info">📅 {{ e.data_br }} às {{ e.hora }}</p>
+          <p class="info">📍 {{ e.endereco }}{% if e.bairro %} - {{ e.bairro }}{% endif %}</p>
+          {% if e.acessibilidades %}
+            <p class="info">♿ {{ e.acessibilidades }}</p>
+          {% endif %}
+          <p>{{ e.descricao|truncate(140) }}</p>
+          <p class="info">Organizado por {{ e.organizador }}</p>
+          <a href="{{ url_for('detalhe_evento', id_evento=e.id) }}" class="botao-link botao-pequeno">Ver detalhes</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif filtros_ativos %}
+  <p>Nenhum evento encontrado com esses filtros. Tente remover algum deles.</p>
+{% else %}
+  <p>Nenhum evento cadastrado por enquanto.</p>
+{% endif %}
+{% endblock %}

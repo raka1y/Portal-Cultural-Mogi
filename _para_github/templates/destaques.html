@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block titulo %}Destaques | Portal Cultural{% endblock %}
+
+{% block conteudo %}
+<section class="cabecalho-pagina">
+  <h1>⭐ Eventos em destaque</h1>
+</section>
+
+<p class="intro-pagina">
+  Eventos bem avaliados pela comunidade: nota média a partir de
+  {{ "%.1f"|format(destaque_media)|replace('.', ',') }}
+  e, no mínimo, {{ destaque_min }} avaliação{{ 'ões' if destaque_min != 1 else '' }}.
+</p>
+
+{% if eventos %}
+  <div class="grade">
+    {% for e in eventos %}
+      <article class="cartao cartao-evento">
+        {% if e.imagem %}
+          <img src="{{ url_for('static', filename=e.imagem) }}" alt="Imagem do evento {{ e.titulo }}" class="imagem-evento">
+        {% endif %}
+        <div class="corpo-evento">
+          <span class="etiqueta etiqueta-destaque">#{{ loop.index }} em destaque</span>
+          <span class="etiqueta">{{ e.categoria }}</span>
+          {% if e.gratuito %}
+            <span class="etiqueta etiqueta-verde">Gratuito</span>
+          {% else %}
+            <span class="etiqueta etiqueta-cinza">R$ {{ "%.2f"|format(e.preco)|replace('.', ',') }}</span>
+          {% endif %}
+
+          <h3><a href="{{ url_for('detalhe_evento', id_evento=e.id) }}" class="link-titulo">{{ e.titulo }}</a></h3>
+          <p class="info">
+            <span class="estrela-cheia">★</span>
+            <strong>{{ "%.1f"|format(e.media)|replace('.', ',') }}</strong>
+            ({{ e.total_avaliacoes }} avaliação{{ 'ões' if e.total_avaliacoes != 1 else '' }})
+          </p>
+          <p class="info">📅 {{ e.data_br }} às {{ e.hora }}</p>
+          <p class="info">📍 {{ e.endereco }}{% if e.bairro %} - {{ e.bairro }}{% endif %}</p>
+          <a href="{{ url_for('detalhe_evento', id_evento=e.id) }}" class="botao-link botao-pequeno">Ver detalhes</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>Ainda não há eventos em destaque. Avalie os eventos da agenda para ajudar a destacar os melhores!</p>
+  <p><a href="{{ url_for('eventos') }}" class="link-destaque">Ver agenda de eventos</a></p>
+{% endif %}
+{% endblock %}

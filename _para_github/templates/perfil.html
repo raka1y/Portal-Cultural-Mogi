@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block titulo %}Meu perfil | Portal Cultural{% endblock %}
+
+{% block conteudo %}
+<section class="caixa-formulario">
+  <h1>Meu perfil de organizador</h1>
+  <p class="nota">{{ dados.nome }}</p>
+
+  <form method="POST">
+    <label for="tipo_organizador">Tipo de organizador</label>
+    <select id="tipo_organizador" name="tipo_organizador" required>
+      <option value="">Selecione...</option>
+      {% for t in tipos_organizador %}
+        <option value="{{ t }}" {% if dados.tipo_organizador == t %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="sobre">Apresentação</label>
+    <textarea id="sobre" name="sobre" rows="6" maxlength="1000"
+              placeholder="Conte quem você é e que tipo de evento realiza.">{{ dados.sobre or '' }}</textarea>
+    <p class="dica">Até 1000 caracteres. Este texto aparece no Mural do Organizador.</p>
+
+    <button type="submit" class="botao">Salvar perfil</button>
+  </form>
+</section>
+{% endblock %}

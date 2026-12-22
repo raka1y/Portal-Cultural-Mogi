@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block titulo %}Cadastrar evento | Portal Cultural{% endblock %}
+
+{% block conteudo %}
+<section class="caixa-formulario larga">
+  <h1>Cadastrar evento</h1>
+
+  <form method="POST" enctype="multipart/form-data">
+    <label for="titulo">Título do evento</label>
+    <input type="text" id="titulo" name="titulo" maxlength="150" value="{{ dados.get('titulo', '') }}" required>
+
+    <label for="descricao">Descrição</label>
+    <textarea id="descricao" name="descricao" rows="5" required>{{ dados.get('descricao', '') }}</textarea>
+
+    <label for="categoria">Categoria</label>
+    <select id="categoria" name="categoria" required>
+      <option value="">Selecione...</option>
+      {% for c in categorias %}
+        <option value="{{ c.id }}" {% if dados.get('categoria') == c.id|string %}selected{% endif %}>{{ c.nome }}</option>
+      {% endfor %}
+    </select>
+
+    <div class="linha-dupla">
+      <div>
+        <label for="data">Data</label>
+        <input type="date" id="data" name="data" min="{{ hoje }}" value="{{ dados.get('data', '') }}" required>
+      </div>
+      <div>
+        <label for="horario">Horário</label>
+        <input type="time" id="horario" name="horario" value="{{ dados.get('horario', '') }}" required>
+      </div>
+    </div>
+
+    <label for="endereco">Endereço</label>
+    <input type="text" id="endereco" name="endereco" maxlength="255" placeholder="Rua, número" value="{{ dados.get('endereco', '') }}" required>
+
+    <label for="bairro">Bairro</label>
+    <input type="text" id="bairro" name="bairro" maxlength="100" value="{{ dados.get('bairro', '') }}">
+
+    <div class="linha-dupla">
+      <div>
+        <label for="gratuito">O evento é gratuito?</label>
+        <select id="gratuito" name="gratuito">
+          <option value="1" {% if dados.get('gratuito') != '0' %}selected{% endif %}>Sim, gratuito</option>
+          <option value="0" {% if dados.get('gratuito') == '0' %}selected{% endif %}>Não, é pago</option>
+        </select>
+      </div>
+      <div>
+        <label for="preco">Preço (R$)</label>
+        <input type="text" id="preco" name="preco" inputmode="decimal" autocomplete="off"
+       pattern="\d+([.,]\d{1,2})?" title="Digite apenas números. Exemplo: 25 ou 25,50"
+       placeholder="25,00" value="{{ dados.get('preco', '') }}">
+        <p class="dica">Preencha só se o evento for pago.</p>
+      </div>
+    </div>
+
+    <label>Acessibilidade</label>
+    <div class="grupo-checkbox">
+      {% for a in acessibilidades %}
+        <label>
+          <input type="checkbox" name="acessibilidades" value="{{ a.id }}"
+                 {% if a.id|string in dados.getlist('acessibilidades') %}checked{% endif %}>
+          {{ a.nome }}
+        </label>
+      {% endfor %}
+    </div>
+
+    <label for="imagem">Imagem do evento (opcional)</label>
+    <input type="file" id="imagem" name="imagem" accept=".png,.jpg,.jpeg,.webp">
+    <p class="dica">PNG, JPG ou WEBP, até 5 MB.</p>
+
+    <button type="submit" class="botao">Cadastrar evento</button>
+  </form>
+</section>
+
+<script>
+  const campoPreco = document.getElementById("preco");
+  const campoGratuito = document.getElementById("gratuito");
+
+  function atualizarPreco() {
+    const gratuito = campoGratuito.value === "1";
+
+    campoPreco.disabled = gratuito;
+    campoPreco.required = !gratuito;
+
+    if (gratuito) {
+      campoPreco.value = "";
+      campoPreco.placeholder = "Evento gratuito";
+    } else {
+      campoPreco.placeholder = "25,00";
+    }
+  }
+
+  campoGratuito.addEventListener("change", atualizarPreco);
+  atualizarPreco(); 
+
+  campoPreco.addEventListener("input", function () {
+    let valor = campoPreco.value.replace(/[^\d.,]/g, "");
+
+    valor = valor.replace(/\./g, ",");
+
+    const partes = valor.split(",");
+    if (partes.length > 1) {
+      valor = partes[0] + "," + partes.slice(1).join("").slice(0, 2);
+    }
+
+    campoPreco.value = valor;
+  });
+</script>
+
+{% endblock %}

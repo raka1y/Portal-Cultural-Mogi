@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titulo %}Portal Cultural de Mogi das Cruzes{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    try {
+      var temaSalvo = localStorage.getItem("tema");
+      if (temaSalvo) document.documentElement.setAttribute("data-tema", temaSalvo);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <header class="cabecalho">
+    <div class="container cabecalho-conteudo">
+      <a href="{{ url_for('inicio') }}" class="logo">Portal Cultural <span>Mogi</span></a>
+      <nav class="menu">
+        <a href="{{ url_for('inicio') }}">Início</a>
+        <a href="{{ url_for('eventos') }}">Eventos</a>
+        <a href="{{ url_for('destaques') }}">Destaques</a>
+        <a href="{{ url_for('mural') }}">Mural</a>
+
+        {% if session.get('usuario_nome') %}
+          {% if session.get('usuario_tipo') == 'organizador' %}
+            <a href="{{ url_for('novo_evento') }}">Cadastrar evento</a>
+            <a href="{{ url_for('perfil') }}">Meu perfil</a>
+          {% endif %}
+          <span class="saudacao">Olá, {{ session['usuario_nome'] }}</span>
+          <a href="{{ url_for('logout') }}">Sair</a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Entrar</a>
+          <a href="{{ url_for('cadastro') }}" class="botao-menu">Cadastrar</a>
+        {% endif %}
+
+        <button id="botao-tema" class="botao-tema" type="button">🌙 Escuro</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensagem in mensagens %}
+        <div class="alerta alerta-{{ categoria }}">{{ mensagem }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  <footer class="rodape">
+    <div class="container">
+      <p>Portal Cultural e Comunitário de Mogi das Cruzes</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block titulo %}Mural do Organizador | Portal Cultural{% endblock %}
+
+{% block conteudo %}
+<section class="cabecalho-pagina">
+  <h1>Mural do Organizador Local</h1>
+</section>
+
+<p class="intro-pagina">
+  Feirantes, produtores, ONGs, coletivos e artistas de Mogi das Cruzes que divulgam seus eventos
+  gratuitamente neste portal.
+</p>
+
+{# Chamada diferente para cada tipo de visitante #}
+<div class="chamada">
+  {% if not session.get('usuario_id') %}
+    <strong>Você organiza eventos na cidade?</strong>
+    Crie uma conta de organizador e divulgue de graça.
+    <a href="{{ url_for('cadastro') }}" class="link-destaque">Cadastre-se</a>
+  {% elif session.get('usuario_tipo') == 'organizador' %}
+    <strong>Seu espaço no mural:</strong>
+    <a href="{{ url_for('perfil') }}" class="link-destaque">editar meu perfil</a>
+    ·
+    <a href="{{ url_for('novo_evento') }}" class="link-destaque">cadastrar um evento</a>
+  {% else %}
+    Sua conta é do tipo comum. Para divulgar eventos, crie uma conta de organizador.
+  {% endif %}
+</div>
+
+<nav class="filtro-tipos" aria-label="Filtrar por tipo de organizador">
+  <a href="{{ url_for('mural') }}" class="chip {% if not filtro_tipo %}chip-ativo{% endif %}">Todos</a>
+  {% for t in tipos_organizador %}
+    <a href="{{ url_for('mural', tipo=t) }}" class="chip {% if filtro_tipo == t %}chip-ativo{% endif %}">{{ t }}</a>
+  {% endfor %}
+</nav>
+
+{% if organizadores %}
+  <div class="grade">
+    {% for o in organizadores %}
+      <article class="cartao cartao-organizador">
+        <span class="etiqueta">{{ o.tipo_organizador or 'Organizador' }}</span>
+        <h3><a href="{{ url_for('organizador', id_organizador=o.id) }}" class="link-titulo">{{ o.nome }}</a></h3>
+
+        {% if o.sobre %}
+          <p>{{ o.sobre|truncate(140) }}</p>
+        {% else %}
+          <p class="info">Este organizador ainda não escreveu uma apresentação.</p>
+        {% endif %}
+
+        <p class="info">
+          📅 {{ o.eventos_futuros }} evento{{ 's' if o.eventos_futuros != 1 else '' }} por vir
+          {% if o.media %}
+            · <span class="estrela-cheia">★</span> {{ "%.1f"|format(o.media)|replace('.', ',') }}
+          {% endif %}
+        </p>
+
+        <a href="{{ url_for('organizador', id_organizador=o.id) }}" class="botao-link botao-pequeno">Ver perfil</a>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>Nenhum organizador encontrado{% if filtro_tipo %} neste tipo{% endif %}.</p>
+{% endif %}
+{% endblock %}

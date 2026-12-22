@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ evento.titulo }} | Portal Cultural{% endblock %}
+
+{% block conteudo %}
+{# Endereço completo, já preparado para ser usado dentro de um link #}
+{% set local_busca = (evento.endereco ~ ', ' ~ (evento.bairro ~ ', ' if evento.bairro else '') ~ 'Mogi das Cruzes, SP, Brasil')|urlencode %}
+
+<a href="{{ url_for('eventos') }}" class="voltar">← Voltar para a agenda</a>
+
+<article class="detalhe">
+  {% if evento.imagem %}
+    <img src="{{ url_for('static', filename=evento.imagem) }}" alt="Imagem do evento {{ evento.titulo }}" class="detalhe-imagem">
+  {% endif %}
+
+  <div class="detalhe-corpo">
+    <span class="etiqueta">{{ evento.categoria }}</span>
+    {% if evento.gratuito %}
+      <span class="etiqueta etiqueta-verde">Gratuito</span>
+    {% else %}
+      <span class="etiqueta etiqueta-cinza">R$ {{ "%.2f"|format(evento.preco)|replace('.', ',') }}</span>
+    {% endif %}
+
+    <h1>{{ evento.titulo }}</h1>
+
+    <p class="nota-media">
+      {% if evento.total_avaliacoes %}
+        <span class="estrela-cheia">★</span>
+        <strong>{{ "%.1f"|format(evento.media)|replace('.', ',') }}</strong>
+        ({{ evento.total_avaliacoes }} avaliação{{ 'ões' if evento.total_avaliacoes != 1 else '' }})
+      {% else %}
+        Ainda sem avaliações
+      {% endif %}
+    </p>
+
+    <p class="info">📅 {{ evento.data_br }} às {{ evento.hora }}</p>
+    <p class="info">📍 {{ evento.endereco }}{% if evento.bairro %} - {{ evento.bairro }}{% endif %}</p>
+    {% if acessibilidades %}
+      <p class="info">♿ {{ acessibilidades|map(attribute='nome')|join(', ') }}</p>
+    {% endif %}
+    <p class="info">Organizado por {{ evento.organizador }}</p>
+
+    <h2>Sobre o evento</h2>
+    <p class="descricao-completa">{{ evento.descricao }}</p>
+
+    <h2>Localização</h2>
+    <iframe
+      class="mapa"
+      title="Mapa com a localização do evento {{ evento.titulo }}"
+      src="https://www.google.com/maps?q={{ local_busca }}&output=embed"
+      loading="lazy"
+      referrerpolicy="no-referrer-when-downgrade"
+      allowfullscreen></iframe>
+    <p class="links-mapa">
+      <a href="https://www.google.com/maps/search/?api=1&query={{ local_busca }}" target="_blank" rel="noopener">Abrir no Google Maps</a>
+      <a href="https://www.google.com/maps/dir/?api=1&destination={{ local_busca }}" target="_blank" rel="noopener">Como chegar</a>
+    </p>
+  </div>
+</article>
+
+<section class="secao-avaliacoes" id="avaliacoes">
+  <h2>Avaliações</h2>
+
+  {% if not session.get('usuario_id') %}
+    <p>Para avaliar este evento, <a href="{{ url_for('login') }}" class="link-destaque">faça login</a>.</p>
+
+  {% elif session.get('usuario_id') == evento.id_organizador %}
+    <p>Você é o organizador deste evento, por isso não pode avaliá-lo.</p>
+
+  {% else %}
+    <div class="caixa-formulario caixa-avaliar">
+      <h3>{{ 'Editar minha avaliação' if minha else 'Deixe sua avaliação' }}</h3>
+      <form method="POST" action="{{ url_for('avaliar_evento', id_evento=evento.id) }}">
+        <label>Sua nota</label>
+        <div class="estrelas">
+          {% for n in [5, 4, 3, 2, 1] %}
+            <input type="radio" id="nota{{ n }}" name="nota" value="{{ n }}"
+                   {% if minha and minha.nota == n %}checked{% endif %} required>
+            <label for="nota{{ n }}" title="{{ n }} estrela{{ 's' if n != 1 else '' }}">★</label>
+          {% endfor %}
+        </div>
+
+        <label for="comentario">Comentário (opcional)</label>
+        <textarea id="comentario" name="comentario" rows="4" maxlength="1000">{{ minha.comentario if minha and minha.comentario else '' }}</textarea>
+
+        <button type="submit" class="botao">Enviar avaliação</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if avaliacoes %}
+    <div class="lista-avaliacoes">
+      {% for a in avaliacoes %}
+        <div class="avaliacao">
+          <p class="avaliacao-topo">
+            <strong>{{ a.autor }}</strong>
+            <span class="estrela-cheia">{{ '★' * a.nota }}</span><span class="estrela-vazia">{{ '★' * (5 - a.nota) }}</span>
+            <span class="info">{{ a.data_br }}</span>
+          </p>
+          {% if a.comentario %}
+            <p class="descricao-completa">{{ a.comentario }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>Ninguém avaliou este evento ainda.</p>
+  {% endif %}
+</section>
+{% endblock %}
